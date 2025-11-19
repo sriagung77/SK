@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Perakitan Sistem Otomotif V3</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* Variabel Warna */
+        :root {
+            --primary-color: #00bcd4; /* Cyan/Turquoise */
+            --secondary-color: #ff9800; /* Orange */
+            --background-color: #1a1a2e; /* Darker Blue/Purple */
+            --card-color: #2c2c43;
+            --text-color: #f0f0f0;
+            --success-color: #4CAF50;
+            --error-color: #F44336;
+            --warning-color: #ffc107;
+            --wire-color: #f44336; /* Red for high current path */
+        }
+
+        body {
+            font-family: 'Chivo Mono', monospace;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            overflow-x: hidden;
+            transition: background-color 0.5s;
+        }
+
+        /* ------------------- LAYOUT UTAMA & Responsif ------------------- */
+        .game-container {
+            width: 100%;
+            max-width: 1200px;
+            background: var(--card-color);
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 1024px) {
+            .game-container {
+                grid-template-columns: 3fr 1fr;
+            }
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            font-size: 2.2em;
+            text-shadow: 0 0 10px rgba(0, 188, 212, 0.5);
+            margin-bottom: 5px;
+        }
+        
+        /* Kontrol dan Metrik */
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid var(--primary-color);
+        }
+
+        .metric-box {
+            font-size: 1.1em;
+            padding: 5px 10px;
+            border-radius: 5px;
+            background: var(--background-color);
+            color: var(--secondary-color);
+            min-width: 90px;
+            text-align: center;
+            margin: 5px;
+            box-shadow: 0 0 5px var(--secondary-color);
+            flex-grow: 1;
+        }
+        
+        .metric-box span {
+            display: block;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .level-selection {
+            display: flex;
+            margin: 5px 0;
+        }
+
+        /* Workbench Area */
+        .workbench {
+            position: relative;
+            background: #11111f;
+            min-height: 450px;
+            border-radius: 15px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.9);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        
+        .workbench-visualization {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        
+        .current-task {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 15px;
+            font-size: 1em;
+            white-space: nowrap;
+            background: rgba(44, 44, 67, 0.8);
+            border-radius: 8px;
+        }
+
+        /* Komponen List */
+        .component-list {
+            display: flex;
+            flex-wrap: wrap; 
+            justify-content: center;
+            gap: 5px;
+            width: 100%;
+            background: rgba(44, 44, 67, 0.8);
+            padding: 5px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        .component-list button {
+            padding: 8px;
+            width: 75px; 
+            height: 75px;
+            font-size: 0.65em;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .mechanic-char {
+            color: var(--secondary-color);
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .tip-box {
+            font-size: 0.9em;
+            min-height: 80px;
+            background: var(--background-color);
+            padding: 10px;
+            border-left: 3px solid var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        /* Leaderboard Styling */
+        .leaderboard-container {
+            margin-top: 20px;
+        }
+        .leaderboard-container h3 {
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+            color: var(--primary-color);
+        }
+        .leaderboard-list {
+            list-style: none;
+            padding: 0;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .leaderboard-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed #444;
+            font-size: 0.9em;
+        }
+        .leaderboard-list li:last-child {
+            border-bottom: none;
+        }
+        .leaderboard-list li strong {
+            color: var(--warning-color);
+        }
+        .user-id-display {
+            font-size: 0.7em;
+            color: #888;
+            margin-bottom: 10px;
+            word-break: break-all;
+        }
+
+
+        /* ------------------- ANIMASI KHUSUS WORKBENCH ------------------- */
+        .component-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 15px;
+            transition: transform 0.3s;
+        }
+        .component-box i {
+            font-size: 3em;
+            color: var(--text-color);
+        }
+
+        .connection {
+            height: 4px;
+            flex-grow: 1;
+            background: #555;
+            margin: 0 -5px;
+            transition: background-color 0.5s;
+        }
+
+        .connected {
+            background: var(--wire-color);
+            box-shadow: 0 0 10px var(--wire-color);
+        }
+        
+        @keyframes blink-light {
+            0%, 49% { color: var(--warning-color); text-shadow: 0 0 15px var(--warning-color); }
+            50%, 100% { color: var(--text-color); text-shadow: none; }
+        }
+
+        .blinking {
+            animation: blink-light 0.5s infinite step-end;
+        }
+        
+        @keyframes rotate-gear {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .rotating-gear {
+            animation: rotate-gear 0.5s linear infinite;
+        }
+        
+        /* ------------------- BUTTONS (General) ------------------- */
+        .btn, .level-button {
+            background: var(--primary-color);
+            color: var(--background-color);
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 5px var(--primary-color);
+            margin: 5px;
+        }
+        
+        .btn:disabled {
+            background: #555;
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.6;
+            transform: none !important;
+        }
+
+        .btn:hover:not(:disabled), .level-button:hover, .active-level, .active-system {
+            background: var(--primary-color);
+            box-shadow: 0 0 20px var(--primary-color), 0 0 30px var(--primary-color);
+            transform: translateY(-2px) scale(1.02);
+        }
+        
+        .active-level {
+            background: var(--secondary-color) !important;
+            box-shadow: 0 0 20px var(--secondary-color) !important;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none; /* Controlled by JS */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--card-color);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 90%;
+            transform: scale(0.8);
+            opacity: 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        }
+        .modal.open .modal-content {
+            transform: scale(1);
+            opacity: 1;
+        }
+    </style>
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, collection, setDoc, query, orderBy, limit, onSnapshot, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        // Expose Firebase objects to the global window scope for use in the main script
+        window.fb = {};
+
+        if (firebaseConfig) {
+            try {
+                // setLogLevel('Debug'); // Uncomment for debugging
+                const app = initializeApp(firebaseConfig);
+                window.fb.db = getFirestore(app);
+                window.fb.auth = getAuth(app);
+                window.fb.setDoc = setDoc;
+                window.fb.collection = collection;
+                window.fb.query = query;
+                window.fb.orderBy = orderBy;
+                window.fb.limit = limit;
+                window.fb.onSnapshot = onSnapshot;
+
+                // Authentication Setup
+                const auth = window.fb.auth;
+                
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        window.appContext.userId = user.uid;
+                        window.appContext.isAuthReady = true;
+                        window.updateUserIdDisplay(user.uid);
+                        window.loadLeaderboard();
+                    } else {
+                        // Sign in anonymously if no user is found
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    }
+                });
+                
+            } catch (error) {
+                console.error("FIREBASE INIT ERROR:", error);
+                window.appContext.isAuthReady = true; // Still allow game to run locally
+                window.updateUserIdDisplay("Gagal terhubung ke DB");
+            }
+        } else {
+            console.warn("Firebase configuration not found. Leaderboard features disabled.");
+            window.appContext.isAuthReady = true;
+            window.updateUserIdDisplay("Mode Lokal");
+        }
+    </script>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="main-content">
+        <header class="header text-center">
+            <h1>Simulasi Perakitan Sistem Otomotif V3</h1>
+            <p id="current-system-display">Pilih Sistem Kelistrikan yang akan Dirakit</p>
+        </header>
+        
+        <!-- System Selection Interface -->
+        <div class="system-selection" id="system-selection">
+            <!-- Buttons here for selection -->
+            <button class="btn system-button" data-system="starter" onclick="setSystem('starter')">1. Starter</button>
+            <button class="btn system-button" data-system="pengapian" onclick="setSystem('pengapian')">2. Pengapian</button>
+            <button class="btn system-button" data-system="pengisian" onclick="setSystem('pengisian')">3. Pengisian</button>
+            <button class="btn system-button" data-system="lampukepala" onclick="setSystem('lampukepala')">4. Lampu Kepala</button>
+            <button class="btn system-button" data-system="lampusein" onclick="setSystem('lampusein')">5. Lampu Sein</button>
+            <button class="btn system-button" data-system="lampurem" onclick="setSystem('lampurem')">6. Lampu Rem</button>
+            <button class="btn system-button" data-system="klakson" onclick="setSystem('klakson')">7. Klakson</button>
+        </div>
+
+        <!-- Difficulty and Score Panel -->
+        <div class="control-panel">
+            <div class="metric-box">SKOR: <span id="score">0</span></div>
+            <div class="metric-box">WAKTU: <span id="timer">00</span></div>
+            <div class="metric-box">AKURASI: <span id="accuracy">N/A</span></div>
+            
+            <div class="level-selection">
+                <button class="level-button" data-level="easy" onclick="setDifficulty('easy')">EASY</button>
+                <button class="level-button" data-level="medium" onclick="setDifficulty('medium')">MEDIUM</button>
+                <button class="level-button" data-level="hard" onclick="setDifficulty('hard')">HARD</button>
+            </div>
+            
+            <button class="btn" id="start-btn" onclick="startGame()" disabled>MULAI SIMULASI</button>
+        </div>
+
+        <div class="workbench">
+            <p class="current-task fade-in" id="current-task">Pilih sistem, lalu tingkat kesulitan, untuk melihat instruksi perakitan.</p>
+            
+            <div class="workbench-visualization" id="workbench-visualization">
+                <p>Visualisasi Sistem Kelistrikan</p>
+            </div>
+
+            <!-- Komponen List (Toolbox) -->
+            <div class="component-list" id="component-list">
+                <button class="btn" data-component="battery" onclick="selectComponent('battery')"><i class="fa-solid fa-car-battery"></i> Baterai</button>
+                <button class="btn" data-component="fuse" onclick="selectComponent('fuse')"><i class="fa-solid fa-bolt"></i> Sekering</button>
+                <button class="btn" data-component="keyswitch" onclick="selectComponent('keyswitch')"><i class="fa-solid fa-key"></i> Kunci Kontak</button>
+                <button class="btn" data-component="starterrelay" onclick="selectComponent('starterrelay')"><i class="fa-solid fa-cogs"></i> Relay Start</button>
+                <button class="btn" data-component="startermotor" onclick="selectComponent('startermotor')"><i class="fa-solid fa-motorcycle"></i> Motor Start</button>
+                <button class="btn" data-component="ignitioncoil" onclick="selectComponent('ignitioncoil')"><i class="fa-solid fa-circle-dot"></i> Koil Api</button>
+                <button class="btn" data-component="cdi" onclick="selectComponent('cdi')"><i class="fa-solid fa-microchip"></i> CDI/ECU</button>
+                <button class="btn" data-component="stator" onclick="selectComponent('stator')"><i class="fa-solid fa-fan"></i> Stator</button>
+                <button class="btn" data-component="regulator" onclick="selectComponent('regulator')"><i class="fa-solid fa-solar-panel"></i> Kiprok</button>
+                <button class="btn" data-component="headlamphsw" onclick="selectComponent('headlamphsw')"><i class="fa-solid fa-toggle-on"></i> Saklar Lampu</button>
+                <button class="btn" data-component="headlampbulb" onclick="selectComponent('headlampbulb')"><i class="fa-solid fa-lightbulb"></i> Lampu Kepala</button>
+                <button class="btn" data-component="flasher" onclick="selectComponent('flasher')"><i class="fa-solid fa-arrows-left-right"></i> Flasher</button>
+                <button class="btn" data-component="turnswitch" onclick="selectComponent('turnswitch')"><i class="fa-solid fa-arrows-turn-to-box"></i> Saklar Sein</button>
+                <button class="btn" data-component="turnsignals" onclick="selectComponent('turnsignals')"><i class="fa-solid fa-arrow-right"></i> Lampu Sein</button>
+                <button class="btn" data-component="brakeswitch" onclick="selectComponent('brakeswitch')"><i class="fa-solid fa-shoe-prints"></i> Saklar Rem</button>
+                <button class="btn" data-component="brakelampbulb" onclick="selectComponent('brakelampbulb')"><i class="fa-solid fa-stopwatch"></i> Lampu Rem</button>
+                 <button class="btn" data-component="hornbutton" onclick="selectComponent('hornbutton')"><i class="fa-solid fa-volume-up"></i> Tombol Klakson</button>
+                <button class="btn" data-component="horn" onclick="selectComponent('horn')"><i class="fa-solid fa-bell"></i> Klakson</button>
+            </div>
+        </div>
+        <button class="btn" id="audio-toggle-btn" onclick="toggleAudio()">MATIKAN AUDIO <i class="fa-solid fa-volume-high"></i></button>
+    </div>
+
+    <div class="sidebar">
+        <i class="mechanic-char fa-solid fa-user-gear"></i>
+        <h2>Pak Montir (Mekanik)</h2>
+        <div class="user-id-display">ID Anda: <span id="user-id-display">Memuat...</span></div>
+        <div class="tip-box" id="mechanic-tip">
+            Selamat datang! Pilih Sistem dan tingkat kesulitan. Kecepatan (Akurasi) adalah rasio klik benar berbanding total klik.
+        </div>
+        <button class="btn" onclick="resetGame()">RESET SIMULASI</button>
+
+        <!-- Leaderboard Section -->
+        <div class="leaderboard-container">
+            <h3>Peringkat Global (Top 10)</h3>
+            <ul class="leaderboard-list" id="leaderboard-list">
+                <li>Memuat peringkat...</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pesan Game Over/Win -->
+<div id="game-modal" class="modal">
+    <div class="modal-content">
+        <h2 id="modal-title"></h2>
+        <p id="modal-message"></p>
+        <button class="btn" onclick="closeModal()">OK, Lanjut!</button>
+    </div>
+</div>
+
+<!-- Feedback Visually Hidden Element -->
+<div id="feedback" class="feedback"></div>
+
+
+<script>
+    // --- Global State & Firebase Context (Initialized via type="module" script) ---
+    window.appContext = {
+        userId: 'local-user-' + Math.random().toString(36).substring(2, 9), // Fallback local ID
+        isAuthReady: false,
+        appId: typeof __app_id !== 'undefined' ? __app_id : 'default-app-id',
+        audioContext: null,
+        bgmOscillator: null,
+        isBgmPlaying: false,
+        bgmGain: null
+    };
+
+    let score = 0;
+    let timer = 0;
+    let timerInterval = null;
+    let isGameRunning = false;
+    let currentSystem = null; 
+    let currentLevel = null;
+    let currentStep = 0;
+    let correctClicks = 0;
+    let totalClicks = 0;
+    let animationInterval = null; 
+    
+    const elements = {
+        score: document.getElementById('score'),
+        timer: document.getElementById('timer'),
+        accuracy: document.getElementById('accuracy'),
+        task: document.getElementById('current-task'),
+        tip: document.getElementById('mechanic-tip'),
+        modal: document.getElementById('game-modal'),
+        modalTitle: document.getElementById('modal-title'),
+        modalMessage: document.getElementById('modal-message'),
+        feedback: document.getElementById('feedback'),
+        startBtn: document.getElementById('start-btn'),
+        levelButtons: document.querySelectorAll('.level-button'),
+        systemButtons: document.querySelectorAll('.system-button'),
+        systemDisplay: document.getElementById('current-system-display'),
+        workbenchViz: document.getElementById('workbench-visualization'),
+        userIdDisplay: document.getElementById('user-id-display'),
+        leaderboardList: document.getElementById('leaderboard-list'),
+        audioToggleBtn: document.getElementById('audio-toggle-btn')
+    };
+    
+    const componentNameMap = {
+        'battery': 'Baterai', 'fuse': 'Sekering', 'keyswitch': 'Kunci Kontak',
+        'starterrelay': 'Relay Starter', 'startermotor': 'Motor Starter',
+        'ignitioncoil': 'Koil Pengapian', 'cdi': 'CDI/ECU', 'sparkplug': 'Busi',
+        'stator': 'Stator', 'regulator': 'Kiprok', 'headlamphsw': 'Saklar Lampu',
+        'headlampbulb': 'Lampu Kepala', 'flasher': 'Flasher', 'turnswitch': 'Saklar Sein',
+        'turnsignals': 'Lampu Sein', 'brakeswitch': 'Saklar Rem', 'brakelampbulb': 'Lampu Rem',
+        'hornbutton': 'Tombol Klakson', 'horn': 'Klakson'
+    };
+
+    // --- Game Modules (7 Sistem Kelistrikan) ---
+    const gameModules = {
+        starter: { name: "1. Sistem Starter", icon: 'fa-motorcycle',
+            easy: { timeLimit: 40, sequence: ['battery', 'keyswitch', 'starterrelay', 'startermotor'], tips: ["Sumber dulu!", "Kontrol dulu!", "Penguat arus!", "Aktuator akhir!"] },
+            medium: { timeLimit: 60, sequence: ['battery', 'fuse', 'keyswitch', 'starterrelay', 'startermotor'], tips: ["Mulai dari baterai.", "Pentingnya sekering.", "Saklar utama.", "Relay pelindung.", "Motor penggerak."] },
+            hard: { timeLimit: 80, sequence: ['battery', 'keyswitch', 'fuse', 'starterrelay', 'startermotor'], tips: ["Koneksi positif baterai.", "Setelah baterai, ke kunci kontak (ig).", "Dari kunci kontak ke sekering utama.", "Relay dikontrol kunci kontak.", "Aktuator paling akhir."] }
+        },
+        pengapian: { name: "2. Sistem Pengapian", icon: 'fa-plug',
+            easy: { timeLimit: 45, sequence: ['battery', 'keyswitch', 'ignitioncoil', 'sparkplug'], tips: ["Sumber daya DC.", "Gerbang masuk arus.", "Meningkatkan tegangan.", "Bunga api."] },
+            medium: { timeLimit: 65, sequence: ['battery', 'keyswitch', 'cdi', 'ignitioncoil', 'sparkplug'], tips: ["Arus DC.", "Saklar kunci.", "Unit kontrol pengapian.", "Pembangkit tegangan tinggi.", "Pencipta percikan."] },
+            hard: { timeLimit: 85, sequence: ['battery', 'fuse', 'keyswitch', 'cdi', 'ignitioncoil', 'sparkplug'], tips: ["Langkah 1: Baterai", "Langkah 2: Pengaman.", "Langkah 3: Kunci kontak.", "Langkah 4: Otak pengapian.", "Langkah 5: Koil.", "Langkah 6: Busi."] }
+        },
+        pengisian: { name: "3. Sistem Pengisian", icon: 'fa-solar-panel',
+            easy: { timeLimit: 30, sequence: ['stator', 'regulator', 'battery'], tips: ["Dimana listrik dihasilkan?", "Apa yang menstabilkan arus/tegangan?", "Ke mana listrik disimpan?"] },
+            medium: { timeLimit: 45, sequence: ['stator', 'regulator', 'keyswitch', 'battery'], tips: ["Generator AC.", "Penyearah/kiprok.", "Kunci kontak harus ON.", "Tempat penyimpanan daya."] },
+            hard: { timeLimit: 60, sequence: ['stator', 'regulator', 'fuse', 'keyswitch', 'battery'], tips: ["Pembangkit listrik.", "Fungsi kiprok.", "Sekering wajib ada.", "Gerbang kontrol.", "Penyimpan daya."] }
+        },
+        lampukepala: { name: "4. Lampu Kepala", icon: 'fa-lightbulb',
+            easy: { timeLimit: 30, sequence: ['battery', 'headlamphsw', 'headlampbulb'], tips: ["Sumber daya.", "Saklar pengatur.", "Aktuator (lampu)."] },
+            medium: { timeLimit: 45, sequence: ['battery', 'fuse', 'headlamphsw', 'headlampbulb'], tips: ["Baterai.", "Sekering.", "Saklar jauh/dekat.", "Bola lampu."] },
+            hard: { timeLimit: 60, sequence: ['battery', 'keyswitch', 'fuse', 'headlamphsw', 'headlampbulb'], tips: ["Baterai.", "Kunci kontak IG.", "Sekering.", "Saklar (Hi/Lo).", "Lampu."] }
+        },
+        lampusein: { name: "5. Lampu Sein", icon: 'fa-arrow-right',
+            easy: { timeLimit: 40, sequence: ['battery', 'flasher', 'turnswitch', 'turnsignals'], tips: ["Sumber.", "Pengatur kedip.", "Saklar arah.", "Lampu."] },
+            medium: { timeLimit: 55, sequence: ['battery', 'fuse', 'flasher', 'turnswitch', 'turnsignals'], tips: ["Baterai.", "Sekering.", "Flasher (B/L/E).", "Saklar.", "Aktuator."] },
+            hard: { timeLimit: 70, sequence: ['battery', 'keyswitch', 'fuse', 'flasher', 'turnswitch', 'turnsignals'], tips: ["Baterai.", "Kunci kontak.", "Sekering.", "Flasher.", "Saklar.", "Lampu."] }
+        },
+        lampurem: { name: "6. Lampu Rem", icon: 'fa-stopwatch',
+            easy: { timeLimit: 30, sequence: ['battery', 'brakeswitch', 'brakelampbulb'], tips: ["Sumber.", "Saklar rem.", "Lampu."] },
+            medium: { timeLimit: 45, sequence: ['battery', 'fuse', 'brakeswitch', 'brakelampbulb'], tips: ["Baterai.", "Sekering.", "Saklar rem (depan/belakang).", "Lampu."] },
+            hard: { timeLimit: 60, sequence: ['battery', 'keyswitch', 'fuse', 'brakeswitch', 'brakelampbulb'], tips: ["Baterai.", "Kunci kontak.", "Sekering.", "Saklar rem.", "Lampu rem."] }
+        },
+        klakson: { name: "7. Klakson", icon: 'fa-bell',
+            easy: { timeLimit: 30, sequence: ['battery', 'hornbutton', 'horn'], tips: ["Sumber.", "Tombol kontrol.", "Aktuator suara."] },
+            medium: { timeLimit: 40, sequence: ['battery', 'fuse', 'hornbutton', 'horn'], tips: ["Baterai.", "Sekering.", "Tombol klakson.", "Klakson."] },
+            hard: { timeLimit: 55, sequence: ['battery', 'keyswitch', 'fuse', 'hornbutton', 'horn'], tips: ["Baterai.", "Kunci kontak.", "Sekering.", "Tombol.", "Klakson."] }
+        }
+    };
+    
+    // --- Audio Control (Web Audio API for BGM and SFX) ---
+    
+    function initAudio() {
+        if (!window.appContext.audioContext) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            window.appContext.audioContext = new AudioContext();
+            window.appContext.bgmGain = window.appContext.audioContext.createGain();
+            window.appContext.bgmGain.connect(window.appContext.audioContext.destination);
+            window.appContext.bgmGain.gain.setValueAtTime(0.05, window.appContext.audioContext.currentTime); // Low volume BGM
+            
+            // Initial state: Music is paused until user interaction
+            elements.audioToggleBtn.innerHTML = 'MAINKAN AUDIO <i class="fa-solid fa-volume-xmark"></i>';
+            window.appContext.isBgmPlaying = false;
+        }
+    }
+
+    function playBgmLoop() {
+        initAudio();
+        if (window.appContext.isBgmPlaying) return;
+
+        try {
+            if (window.appContext.bgmOscillator) {
+                window.appContext.bgmOscillator.stop();
+            }
+
+            const context = window.appContext.audioContext;
+            const oscillator = context.createOscillator();
+            oscillator.type = 'sine'; 
+            oscillator.connect(window.appContext.bgmGain); 
+            window.appContext.bgmOscillator = oscillator;
+
+            const now = context.currentTime;
+            const sequence = [
+                { freq: 110, duration: 0.5 }, // A2
+                { freq: 165, duration: 0.5 }, // E3
+                { freq: 196, duration: 0.5 }, // G3
+                { freq: 110, duration: 1.0 }  // A2
+            ];
+            let time = now;
+
+            sequence.forEach(note => {
+                oscillator.frequency.setValueAtTime(note.freq, time);
+                time += note.duration;
+            });
+
+            oscillator.start(now);
+            oscillator.stop(time); 
+
+            // Loop the sound
+            oscillator.onended = playBgmLoop;
+            window.appContext.isBgmPlaying = true;
+            elements.audioToggleBtn.innerHTML = 'MATIKAN AUDIO <i class="fa-solid fa-volume-high"></i>';
+        } catch (e) {
+            console.error("BGM playback error:", e);
+        }
+    }
+
+    function stopBgm() {
+        if (window.appContext.bgmOscillator) {
+            try {
+                window.appContext.bgmOscillator.onended = null;
+                window.appContext.bgmOscillator.stop();
+            } catch (e) {
+                // Oscillator might already be stopped/ended
+            }
+        }
+        window.appContext.isBgmPlaying = false;
+        elements.audioToggleBtn.innerHTML = 'MAINKAN AUDIO <i class="fa-solid fa-volume-xmark"></i>';
+    }
+
+    function toggleAudio() {
+        if (window.appContext.isBgmPlaying) {
+            stopBgm();
+        } else {
+            playBgmLoop();
+        }
+    }
+
+    function playSound(type) {
+        initAudio(); 
+        if (!window.appContext.audioContext || !window.appContext.isBgmPlaying) return; // Only play SFX if BGM is active/context exists
+        
+        const context = window.appContext.audioContext;
+        const oscillator = context.createOscillator();
+        const gainNode = context.createGain();
+
+        gainNode.connect(context.destination);
+        oscillator.connect(gainNode);
+
+        if (type === 'success') {
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(880, context.currentTime); // Higher pitch
+            gainNode.gain.setValueAtTime(0.5, context.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.15);
+            oscillator.start();
+            oscillator.stop(context.currentTime + 0.15);
+        } else if (type === 'error') {
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(110, context.currentTime); 
+            gainNode.gain.setValueAtTime(0.5, context.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.3);
+            oscillator.start();
+            oscillator.stop(context.currentTime + 0.3);
+        }
+    }
+
+    // --- Firebase / Leaderboard Functions ---
+
+    window.updateUserIdDisplay = function(id) {
+        elements.userIdDisplay.textContent = id.substring(0, 8) + '...';
+        window.appContext.userName = "Pemain-" + id.substring(0, 4); // Simple name for leaderboard
+    };
+
+    window.loadLeaderboard = function() {
+        if (!window.appContext.isAuthReady || !window.fb || !window.fb.db) return;
+
+        const appId = window.appContext.appId;
+        const leaderboardRef = window.fb.collection(window.fb.db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+        // Kueri TANPA orderBy atau limit untuk menghindari kesalahan indeks
+        const q = window.fb.query(leaderboardRef); 
+        
+        window.fb.onSnapshot(q, (snapshot) => {
+            let scores = [];
+            snapshot.forEach((doc) => {
+                scores.push(doc.data());
+            });
+
+            // --- PENGURUTAN SISI KLIEN (Client-side sorting) ---
+            // Urutkan: 1. Skor (Menurun), 2. Akurasi (Menurun)
+            scores.sort((a, b) => {
+                const scoreA = a.score || 0;
+                const scoreB = b.score || 0;
+                // Akurasi disimpan sebagai float (0.0 - 1.0)
+                const accA = a.accuracy || 0; 
+                const accB = b.accuracy || 0;
+
+                // Urutan utama berdasarkan skor (descending)
+                if (scoreB !== scoreA) {
+                    return scoreB - scoreA;
+                }
+                // Urutan sekunder berdasarkan akurasi (descending)
+                return accB - accA;
+            });
+
+            // Terapkan batasan 10 besar setelah pengurutan
+            const topScores = scores.slice(0, 10);
+            
+            renderLeaderboard(topScores);
+        }, (error) => {
+            console.error("Error loading leaderboard:", error);
+            elements.leaderboardList.innerHTML = '<li>Gagal memuat peringkat.</li>';
+        });
+    };
+
+    function renderLeaderboard(scores) {
+        let html = '';
+        if (scores.length === 0) {
+            html = '<li>Belum ada data peringkat.</li>';
+        } else {
+            scores.forEach((item, index) => {
+                // item.accuracy adalah float 0-1, tampilkan sebagai persentase 0-100
+                const accuracyDisplay = (item.accuracy * 100).toFixed(0); 
+                html += `
+                    <li>
+                        <span>${index + 1}. ${item.userName}</span>
+                        <strong>${item.score} pts (${accuracyDisplay}%)</strong>
+                    </li>
+                `;
+            });
+        }
+        elements.leaderboardList.innerHTML = html;
+    }
+
+    async function saveScore(finalScore, finalAccuracy, systemName, level) {
+        if (!window.appContext.isAuthReady || !window.fb || !window.fb.db) {
+            console.warn("Firebase not ready. Score not saved.");
+            return;
+        }
+
+        const userId = window.appContext.userId;
+        const userName = window.appContext.userName || 'Pemain Anonim';
+        const appId = window.appContext.appId;
+
+        try {
+            const docRef = window.fb.doc(window.fb.db, 'artifacts', appId, 'public', 'data', 'leaderboard', userId + '-' + Date.now());
+
+            await window.fb.setDoc(docRef, {
+                userId: userId,
+                userName: userName,
+                score: finalScore,
+                accuracy: finalAccuracy, // Stored as float (0.0 to 1.0)
+                system: systemName,
+                level: level,
+                timestamp: new Date().toISOString()
+            });
+            console.log("Score saved successfully!");
+        } catch (e) {
+            console.error("Error adding document to leaderboard: ", e);
+        }
+    }
+
+    // --- Game Logic ---
+
+    function updateAccuracy() {
+        if (totalClicks === 0) {
+            elements.accuracy.textContent = 'N/A';
+        } else {
+            const accuracyValue = (correctClicks / totalClicks);
+            const percentage = accuracyValue * 100;
+            elements.accuracy.textContent = `${percentage.toFixed(1)}%`;
+            if (percentage < 50) elements.accuracy.style.color = varToRgb('--error-color');
+            else if (percentage < 80) elements.accuracy.style.color = varToRgb('--warning-color');
+            else elements.accuracy.style.color = varToRgb('--success-color');
+        }
+    }
+
+    function setSystem(systemId) {
+        if (isGameRunning) {
+            showModal('Peringatan', 'Mohon selesaikan atau reset game saat ini sebelum memilih sistem baru.');
+            return;
+        }
+        currentSystem = systemId;
+        currentLevel = null; 
+        
+        elements.systemButtons.forEach(btn => {
+            btn.classList.remove('active-system');
+            if (btn.dataset.system === systemId) {
+                btn.classList.add('active-system');
+            }
+        });
+        
+        elements.levelButtons.forEach(btn => btn.classList.remove('active-level'));
+
+        elements.systemDisplay.textContent = gameModules[systemId].name;
+        elements.startBtn.disabled = true;
+        elements.task.textContent = `Sistem ${gameModules[systemId].name} dipilih. Pilih tingkat kesulitan.`;
+        showTip(`Bagus! Anda memilih **${gameModules[systemId].name}**. Pilih tingkat kesulitan untuk melihat urutan perakitan.`);
+        drawSystem(systemId);
+    }
+
+    function setDifficulty(level) {
+        if (isGameRunning) return;
+        if (!currentSystem) {
+             showFeedback("Pilih Sistem Dulu!", 'error');
+             return;
+        }
+
+        currentLevel = level;
+        elements.levelButtons.forEach(btn => {
+            btn.classList.remove('active-level');
+            if (btn.dataset.level === level) {
+                btn.classList.add('active-level');
+            }
+        });
+        
+        elements.startBtn.disabled = false;
+        
+        const module = gameModules[currentSystem][currentLevel];
+        showTip(`Level **${level.toUpperCase()}** dipilih! Waktu: ${module.timeLimit} detik. Tekan 'MULAI' untuk merakit.`);
+    }
+
+    function startGame() {
+        if (!currentSystem || !currentLevel) {
+            showModal('Peringatan', 'Mohon pilih Sistem dan tingkat kesulitan terlebih dahulu.');
+            return;
+        }
+        playSound('success'); // Use success sound for start
+
+        const module = gameModules[currentSystem][currentLevel];
+        
+        // Reset state
+        score = 0;
+        timer = module.timeLimit;
+        currentStep = 0;
+        correctClicks = 0;
+        totalClicks = 0;
+        isGameRunning = true;
+        
+        elements.score.textContent = score;
+        elements.timer.textContent = timer.toString().padStart(2, '0');
+        updateAccuracy();
+        elements.startBtn.disabled = true;
+
+        updateTask();
+        startTimer();
+        drawSystem(currentSystem); // Redraw clean system
+    }
+
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (!isGameRunning) {
+                clearInterval(timerInterval);
+                return;
+            }
+            timer--;
+            elements.timer.textContent = timer.toString().padStart(2, '0');
+
+            if (timer <= 10) {
+                elements.timer.style.color = varToRgb('--error-color');
+            } else {
+                elements.timer.style.color = varToRgb('--secondary-color');
+            }
+
+            if (timer <= 0) {
+                clearInterval(timerInterval);
+                gameOver(false); // Time's up
+            }
+        }, 1000);
+    }
+    
+    function selectComponent(componentId) {
+        if (!isGameRunning) {
+            showFeedback("Pilih Sistem & Mulai!", 'error');
+            return;
+        }
+        totalClicks++;
+
+        const module = gameModules[currentSystem][currentLevel];
+        const requiredComponent = module.sequence[currentStep];
+
+        if (componentId === requiredComponent) {
+            // Correct click
+            correctClicks++;
+            score += 10;
+            elements.score.textContent = score;
+            showFeedback("BENAR!", 'success');
+            playSound('success');
+
+            // Animate connection
+            animateConnection(currentStep);
+
+            currentStep++;
+
+            if (currentStep >= module.sequence.length) {
+                gameOver(true); // Game Win
+            } else {
+                updateTask();
+                showTip(`Langkah ${currentStep + 1} selesai. Komponen berikutnya adalah **${componentNameMap[module.sequence[currentStep]]}**.`);
+            }
+
+        } else {
+            // Incorrect click
+            score = Math.max(0, score - 5);
+            elements.score.textContent = score;
+            showFeedback("SALAH!", 'error');
+            playSound('error');
+            showTip(`**SALAH!** Itu bukan urutan yang benar. Petunjuk: ${module.tips[currentStep]}`);
+        }
+        updateAccuracy();
+    }
+
+    function updateTask() {
+        const module = gameModules[currentSystem][currentLevel];
+        const componentId = module.sequence[currentStep];
+        const readableName = componentNameMap[componentId] || componentId.toUpperCase();
+
+        elements.task.textContent = `Langkah ${currentStep + 1}/${module.sequence.length}: Rakit komponen **${readableName}**`;
+        elements.task.classList.add('zoom-in');
+        setTimeout(() => elements.task.classList.remove('zoom-in'), 500); 
+    }
+
+    function showTip(message) {
+        elements.tip.innerHTML = message;
+        elements.tip.classList.remove('fade-in');
+        void elements.tip.offsetWidth;
+        elements.tip.classList.add('fade-in');
+    }
+
+    function showFeedback(message, type) {
+        elements.feedback.textContent = message;
+        elements.feedback.className = `feedback show ${type}`;
+        setTimeout(() => { elements.feedback.classList.remove('show'); }, 1000);
+    }
+
+    function gameOver(isWin) {
+        isGameRunning = false;
+        clearInterval(timerInterval);
+        elements.startBtn.disabled = false;
+        elements.timer.style.color = varToRgb('--secondary-color');
+        
+        const finalAccuracy = totalClicks > 0 ? (correctClicks / totalClicks) : 0;
+        const module = gameModules[currentSystem];
+        const accuracyResult = (finalAccuracy * 100).toFixed(1) + '%';
+        
+        let message = `Sistem ${module.name} **GAGAL** dirakit. Waktu habis. Skor akhir: ${score}, Akurasi: ${accuracyResult}.`;
+        let title = 'GAME OVER!';
+
+        if (isWin) {
+            title = 'SIMULASI BERHASIL!';
+            message = `Selamat! Anda berhasil merakit **${module.name}** dengan skor total ${score}. Akurasi perakitan Anda: ${accuracyResult}.`;
+            // Save score to Firestore
+            saveScore(score, finalAccuracy, module.name, currentLevel);
+        }
+        
+        // Trigger functional animation on WIN
+        if (isWin) {
+            startFunctionalAnimation(currentSystem);
+        } else {
+            stopAnimation();
+        }
+
+        showModal(title, message);
+    }
+
+    function resetGame() {
+        isGameRunning = false;
+        clearInterval(timerInterval);
+        stopAnimation();
+
+        currentStep = 0;
+        score = 0;
+        timer = 0;
+        correctClicks = 0;
+        totalClicks = 0;
+        currentSystem = null;
+        currentLevel = null;
+
+        elements.score.textContent = '0';
+        elements.timer.textContent = '00';
+        elements.accuracy.textContent = 'N/A';
+        elements.task.textContent = 'Pilih sistem, lalu tingkat kesulitan, untuk melihat instruksi perakitan.';
+        elements.systemDisplay.textContent = 'Pilih Sistem Kelistrikan yang akan Dirakit';
+        elements.startBtn.disabled = true;
+        elements.timer.style.color = varToRgb('--secondary-color');
+        
+        elements.levelButtons.forEach(btn => btn.classList.remove('active-level'));
+        elements.systemButtons.forEach(btn => btn.classList.remove('active-system'));
+        
+        showTip("Game telah direset. Pilih kembali Sistem dan tingkat kesulitan, lalu tekan MULAI SIMULASI.");
+        drawSystem(null);
+    }
+
+
+    // --- Visualisasi dan Animasi (Workbench) ---
+    function drawSystem(systemId) {
+        stopAnimation();
+
+        if (!systemId) {
+            elements.workbenchViz.innerHTML = '<p>Visualisasi Sistem Kelistrikan</p>';
+            return;
+        }
+
+        const sequence = gameModules[systemId][currentLevel] ? gameModules[systemId][currentLevel].sequence : gameModules[systemId]['easy'].sequence; 
+
+        const visualizationHTML = sequence.map((comp, index) => {
+            const componentName = componentNameMap[comp] || comp.toUpperCase();
+            const componentIcon = document.querySelector(`[data-component="${comp}"] i`).className;
+
+            let html = `
+                <div class="component-box" data-index="${index}" data-comp-id="${comp}">
+                    <i class="${componentIcon}"></i>
+                    <small>${componentName}</small>
+                </div>
+            `;
+            
+            if (index < sequence.length - 1) {
+                html += `<div class="connection" data-conn-index="${index}"></div>`;
+            }
+            return html;
+        }).join('');
+
+        elements.workbenchViz.innerHTML = visualizationHTML;
+        elements.workbenchViz.style.flexDirection = 'row';
+    }
+    
+    function animateConnection(stepIndex) {
+        const connectionElement = document.querySelector(`[data-conn-index="${stepIndex}"]`);
+        if (connectionElement) {
+            connectionElement.classList.add('connected');
+        }
+    }
+    
+    function stopAnimation() {
+        if (animationInterval) {
+            clearInterval(animationInterval);
+            animationInterval = null;
+        }
+        document.querySelectorAll('.blinking, .rotating-gear').forEach(el => {
+            el.classList.remove('blinking', 'rotating-gear');
+            el.style.color = varToRgb('--text-color');
+        });
+        document.querySelectorAll('.connection').forEach(conn => conn.classList.remove('connected'));
+    }
+
+    function startFunctionalAnimation(systemId) {
+        stopAnimation(); 
+
+        if (systemId === 'lampusein') {
+            const turnSignals = document.querySelector('[data-comp-id="turnsignals"] i');
+            if (turnSignals) {
+                turnSignals.style.color = varToRgb('--warning-color');
+                turnSignals.classList.add('blinking');
+            }
+        } else if (systemId === 'starter') {
+            const starterMotor = document.querySelector('[data-comp-id="startermotor"] i');
+            if (starterMotor) {
+                starterMotor.classList.add('rotating-gear');
+                starterMotor.style.color = varToRgb('--success-color');
+            }
+        } else if (systemId === 'klakson') {
+            const horn = document.querySelector('[data-comp-id="horn"] i');
+             if (horn) {
+                let isPlaying = false;
+                animationInterval = setInterval(() => {
+                    if (isPlaying) {
+                        horn.style.color = varToRgb('--text-color');
+                        isPlaying = false;
+                    } else {
+                        horn.style.color = varToRgb('--error-color');
+                        playSound('error'); 
+                        isPlaying = true;
+                    }
+                }, 200);
+            }
+        }
+    }
+
+
+    // --- Modal Handler ---
+    function showModal(title, message) {
+        elements.modalTitle.textContent = title;
+        elements.modalMessage.textContent = message;
+        elements.modal.style.display = 'flex';
+        setTimeout(() => { elements.modal.classList.add('open'); }, 50);
+    }
+
+    function closeModal() {
+        elements.modal.classList.remove('open');
+        setTimeout(() => { elements.modal.style.display = 'none'; }, 300);
+        resetGame();
+    }
+
+    // --- Utility Function to get CSS Variable value ---
+    function varToRgb(cssVar) {
+        return getComputedStyle(document.documentElement).getPropertyValue(cssVar);
+    }
+
+    // Initialization
+    document.addEventListener('DOMContentLoaded', () => {
+        resetGame(); 
+        initAudio(); // Initialize AudioContext on load
+    });
+
+</script>
+
+</body>
+</html>
